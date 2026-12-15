@@ -148,8 +148,32 @@ grant execute on function public.current_role() to authenticated;
 -- 4. Políticas RLS (drop + create = idempotente)
 -- ------------------------------------------------------------
 
+-- 4.0 Limpieza total de políticas antiguas.
+-- Si una versión anterior del esquema dejó una política con otro nombre
+-- (por ejemplo una que consulta public.profiles desde public.profiles),
+-- RLS entra en "infinite recursion" y TODA la API devuelve 500.
+-- Borrar todas las políticas de estas tablas antes de recrearlas
+-- garantiza que no queden restos problemáticos.
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select policyname, tablename
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in (
+        'profiles','areas','content_items','events',
+        'participants','donors','impact_metrics'
+      )
+  loop
+    execute format('drop policy if exists %I on public.%I', pol.policyname, pol.tablename);
+  end loop;
+end $$;
+
 -- profiles ---------------------------------------------------
 drop policy if exists "users can view own profile"        on public.profiles;
+drop policy if exists "users can create own profile"      on public.profiles;
 drop policy if exists "users can update own profile"      on public.profiles;
 drop policy if exists "admins can manage all profiles"    on public.profiles;
 
@@ -157,6 +181,11 @@ create policy "users can view own profile"
 on public.profiles for select
 to authenticated
 using ( auth.uid() = id );
+
+create policy "users can create own profile"
+on public.profiles for insert
+to authenticated
+with check ( auth.uid() = id and role = 'usuario' );
 
 create policy "users can update own profile"
 on public.profiles for update

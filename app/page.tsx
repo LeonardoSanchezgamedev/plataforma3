@@ -2,42 +2,40 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ArrowRight, Play, Monitor, Brain, Bot, Users } from 'lucide-react';
-import { areaAccentColors, areaAccentShadows } from '@/lib/brand.config';
+import { ArrowRight, Play, Activity, Palette, Plane, Brain, Bot } from 'lucide-react';
 
-const areas = [
+const sections = [
   {
-    key: 'drones' as const,
-    name: 'Drones',
-    description: 'Carreras de espectáculo, circuitos iluminados y clases de manejo.',
-    icon: Monitor,
+    href: '/actividad',
+    name: 'Actividad',
+    color: '#22d3ee',
+    icon: Activity,
+    description:
+      'Drones, ajedrez y robótica en una sola sección. Escuelas, circuitos, torneos y talleres para todas las edades.',
+    chips: ['Drones', 'Ajedrez', 'Robótica'],
   },
   {
-    key: 'chess' as const,
-    name: 'Ajedrez',
-    description: 'Deporte cognitivo basado en neurociencia y programas educativos.',
-    icon: Brain,
-  },
-  {
-    key: 'robotics' as const,
-    name: 'Robótica',
-    description: 'Tecnología aplicada a la resolución de problemas cotidianos.',
-    icon: Bot,
-  },
-  {
-    key: 'culture' as const,
+    href: '/cultura',
     name: 'Cultura',
-    description: 'Redes de conexión cultural y conciencia global.',
-    icon: Users,
+    color: '#e879f9',
+    icon: Palette,
+    description:
+      'Redes de conexión cultural, arte comunitario y ciudadanía global para construir una conciencia compartida.',
+    chips: ['Encuentros', 'Arte comunitario', 'Ciudadanía'],
   },
+];
+
+const disciplines = [
+  { href: '/actividad/drones', name: 'Drones', icon: Plane, color: '#22d3ee' },
+  { href: '/actividad/ajedrez', name: 'Ajedrez', icon: Brain, color: '#f59e0b' },
+  { href: '/actividad/robotica', name: 'Robótica', icon: Bot, color: '#22c55e' },
 ];
 
 export default function HomePage() {
   return (
     <main className="min-h-screen flex flex-col relative overflow-hidden">
-      {/* Hero Section */}
+      {/* Hero */}
       <section className="relative flex flex-col items-center justify-center min-h-[85vh] px-6 pt-20 pb-12 text-center overflow-hidden">
-        {/* Decorative background grid */}
         <div className="absolute inset-0 z-0 opacity-10">
           <svg
             className="w-full h-full"
@@ -56,9 +54,8 @@ export default function HomePage() {
           </svg>
         </div>
 
-        {/* Optional GIF placeholder - replace src with actual GIF path */}
+        {/* Opcional: reemplaza el src por tu GIF o vídeo real */}
         {/* <video className="gif-hero" autoPlay loop muted playsInline src="/hero-bg.mp4" /> */}
-        {/* <img className="gif-hero" src="/hero-bg.gif" alt="" /> */}
 
         <div className="relative z-10 hero-content">
           <motion.div
@@ -79,10 +76,8 @@ export default function HomePage() {
             className="text-hero text-text-primary mb-8 leading-[0.9]"
           >
             Conocimiento para{' '}
-            <span className="relative inline-block">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-drones to-accent-culture">
-                formar uniones de pensamiento
-              </span>
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-drones to-accent-culture">
+              formar uniones de pensamiento
             </span>
           </motion.h1>
 
@@ -92,8 +87,8 @@ export default function HomePage() {
             transition={{ duration: 1.2, ease: 'easeOut' }}
             className="text-xl md:text-2xl text-text-secondary max-w-3xl mx-auto mb-12 leading-relaxed font-light"
           >
-            PLATAFORMA3 integra conocimiento para el desarrollo global a través de
-            drones, ajedrez, robótica, cultura y ciudadanía.
+            PLATAFORMA3 integra conocimiento para el desarrollo global a través de la actividad
+            —drones, ajedrez y robótica— y la cultura.
           </motion.p>
 
           <motion.div
@@ -103,38 +98,33 @@ export default function HomePage() {
             className="flex flex-col sm:flex-row gap-5 justify-center"
           >
             <Link
-              href="/plataforma3"
+              href="/actividad"
               className="btn-accent rounded-xl text-center flex items-center justify-center gap-2 group"
             >
-              Conoce nuestra misión <ArrowRight size={20} />
+              Ver actividad <ArrowRight size={20} aria-hidden="true" />
             </Link>
             <Link
-              href="/areas"
-              className="px-8 py-4 rounded-xl border border-white/20 bg-white/5 text-text-primary font-bold hover:text-text-primary hover:bg-white/10 hover:border-white/30 backdrop-blur-md transition-all duration-300 flex items-center justify-center gap-2 group"
+              href="/plataforma3"
+              className="px-8 py-4 rounded-xl border border-white/20 bg-white/5 text-text-primary font-bold hover:bg-white/10 hover:border-white/30 backdrop-blur-md transition-all duration-300 flex items-center justify-center gap-2"
             >
-              Explorar áreas <Play size={20} />
+              Nuestra misión <Play size={20} aria-hidden="true" />
             </Link>
           </motion.div>
         </div>
       </section>
 
-      {/* Áreas destacadas */}
-      <section className="py-24 px-6 relative">
-        <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none">
-          <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" fill="none" stroke="rgba(34, 211, 238, 0.05)" strokeWidth="1">
-            <rect x="5" y="5" width="90" height="90" />
-          </svg>
-        </div>
-
+      {/* Secciones */}
+      <section className="py-24 px-6 relative" aria-labelledby="secciones-titulo">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
             <motion.h2
+              id="secciones-titulo"
               initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               className="text-4xl md:text-5xl font-bold text-text-primary mb-6 tracking-tighter"
             >
-              Áreas de actividad
+              Nuestras secciones
             </motion.h2>
             <motion.p
               initial={{ opacity: 0, y: 30 }}
@@ -142,45 +132,54 @@ export default function HomePage() {
               viewport={{ once: true }}
               className="text-lg text-text-secondary max-w-2xl mx-auto font-light"
             >
-              Cuatro áreas interconectadas para impulsar el desarrollo global
+              Dos grandes líneas de trabajo, una misma misión: conectar conocimiento.
             </motion.p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {areas.map((area) => {
-              const accent = areaAccentColors[area.key];
-              const Icon = area.icon;
+          <div className="grid md:grid-cols-2 gap-6">
+            {sections.map((section) => {
+              const Icon = section.icon;
               return (
                 <motion.div
-                  key={area.key}
+                  key={section.href}
                   initial={{ opacity: 0, y: 40 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   whileHover={{ y: -10 }}
-                  className="area-card group cursor-pointer"
-                  style={{ borderColor: accent + '30' }}
+                  className="area-card group flex flex-col"
+                  style={{ borderColor: `${section.color}30` }}
                 >
                   <div
                     className="w-14 h-14 rounded-2xl flex items-center justify-center mb-7 group-hover:scale-110 transition-transform duration-300"
                     style={{
-                      backgroundColor: accent + '15',
-                      color: accent,
-                      boxShadow: `0 0 25px ${accent}25`,
+                      backgroundColor: `${section.color}15`,
+                      color: section.color,
+                      boxShadow: `0 0 25px ${section.color}25`,
                     }}
                   >
-                    <Icon className="w-7 h-7" />
+                    <Icon className="w-7 h-7" aria-hidden="true" />
                   </div>
-                  <h3 className="text-2xl font-bold text-text-primary mb-3 tracking-tight">
-                    {area.name}
+                  <h3 className="text-3xl font-bold text-text-primary mb-4 tracking-tight">
+                    {section.name}
                   </h3>
-                  <p className="text-text-secondary text-sm leading-relaxed mb-7 font-light">
-                    {area.description}
+                  <p className="text-text-secondary text-sm leading-relaxed mb-7 font-light flex-1">
+                    {section.description}
                   </p>
+                  <div className="flex flex-wrap gap-2 mb-8">
+                    {section.chips.map((chip) => (
+                      <span
+                        key={chip}
+                        className="px-3 py-1.5 rounded-full text-xs font-bold border border-white/10 bg-white/5 text-text-secondary"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
                   <Link
-                    href={`/areas/${area.key}`}
+                    href={section.href}
                     className="inline-flex items-center gap-2 text-sm font-bold text-text-primary hover:text-white transition-colors"
                   >
-                    Conocer más <ArrowRight size={16} />
+                    Explorar {section.name} <ArrowRight size={16} aria-hidden="true" />
                   </Link>
                 </motion.div>
               );
@@ -189,8 +188,40 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* CTA Final */}
-      <section className="py-24 px-6 text-center">
+      {/* Disciplinas */}
+      <section className="pb-24 px-6" aria-labelledby="disciplinas-titulo">
+        <div className="max-w-5xl mx-auto glass-panel rounded-3xl p-10 md:p-12">
+          <h2
+            id="disciplinas-titulo"
+            className="text-2xl md:text-3xl font-bold text-text-primary mb-8 tracking-tight"
+          >
+            Disciplinas de Actividad
+          </h2>
+          <div className="grid sm:grid-cols-3 gap-4">
+            {disciplines.map((discipline) => {
+              const Icon = discipline.icon;
+              return (
+                <Link
+                  key={discipline.href}
+                  href={discipline.href}
+                  className="flex items-center gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 transition-all duration-300"
+                >
+                  <span
+                    className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: `${discipline.color}20`, color: discipline.color }}
+                  >
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-bold text-text-primary">{discipline.name}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section className="pb-24 px-6 text-center">
         <div className="max-w-3xl mx-auto glass-panel rounded-3xl p-12">
           <motion.h2
             initial={{ opacity: 0, y: 30 }}
@@ -208,10 +239,7 @@ export default function HomePage() {
           >
             Participa en nuestros programas, eventos y comunidades de impacto global.
           </motion.p>
-          <Link
-            href="/contacto"
-            className="btn-accent rounded-xl inline-block"
-          >
+          <Link href="/contacto" className="btn-accent rounded-xl inline-block">
             Contáctanos hoy
           </Link>
         </div>

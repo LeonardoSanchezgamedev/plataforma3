@@ -94,10 +94,10 @@ export default function Plataforma3Page() {
 
           <div className="text-center">
             <Link
-              href="/areas"
+              href="/actividad"
               className="btn-accent rounded-xl inline-block"
             >
-              Explorar áreas <ArrowRight size={20} />
+              Explorar actividad <ArrowRight size={20} />
             </Link>
           </div>
         </div>

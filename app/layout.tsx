@@ -1,11 +1,9 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Inter, Space_Grotesk } from 'next/font/google';
-
-export const dynamic = 'force-dynamic';
 import './globals.css';
 import { Analytics } from './analytics';
-import { Navbar } from '@/components/navigation/navbar';
-import { Footer } from '@/components/navigation/footer';
+import { SiteChrome } from '@/components/navigation/site-chrome';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -21,9 +19,13 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: 'PLATAFORMA3 — Conocimiento para el desarrollo global',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://plataforma3-theta.vercel.app'),
+  title: {
+    default: 'PLATAFORMA3 — Conocimiento para el desarrollo global',
+    template: '%s | PLATAFORMA3',
+  },
   description:
-    'ONG de desarrollo cultural, deportivo, tecnológico, educacional y cívico. Drones, ajedrez, robótica, cultura y ciudadanía.',
+    'ONG de desarrollo cultural, deportivo, tecnológico, educacional y cívico. Actividad (drones, ajedrez y robótica) y cultura.',
   openGraph: {
     title: 'PLATAFORMA3',
     description:
@@ -34,24 +36,24 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className="h-full">
-      <body className={`${inter.variable} ${spaceGrotesk.variable} h-full`}>
-        <Analytics>
-          <Navbar />
-          {children}
-          <Footer />
-        </Analytics>
-        <script
-          defer
-          data-domain={process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN || 'plataforma3.org'}
-          src="https://plausible.io/js/script.js"
-        />
+      <body
+        className={`${inter.variable} ${spaceGrotesk.variable} min-h-screen flex flex-col`}
+      >
+        <SiteChrome>{children}</SiteChrome>
+        <Analytics />
+        {plausibleDomain ? (
+          <Script
+            defer
+            data-domain={plausibleDomain}
+            src="https://plausible.io/js/script.js"
+            strategy="afterInteractive"
+          />
+        ) : null}
       </body>
     </html>
   );

@@ -3,34 +3,29 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
-export function Analytics({ children }: { children: React.ReactNode }) {
+/**
+ * Pageviews de navegación interna (SPA) para Plausible.
+ * Plausible ya cuenta la primera carga; aquí sólo registramos los cambios de ruta.
+ */
+export function Analytics() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const trackPageview = () => {
-      if (typeof window !== 'undefined' && (window as any).plausible) {
-        const plausible = (window as any).plausible;
-        if (typeof plausible === 'function') {
+    if (!pathname) return;
+
+    const timer = setTimeout(() => {
+      const plausible = (window as any).plausible;
+      if (typeof plausible === 'function') {
+        try {
           plausible('pageview');
-        } else if (plausible?.trackPageview) {
-          plausible.trackPageview();
+        } catch {
+          // La analítica nunca debe romper la página.
         }
       }
-    };
+    }, 150);
 
-    // Esperar a que el script de Plausible esté disponible
-    const checkPlausible = setInterval(() => {
-      if (typeof window !== 'undefined' && (window as any).plausible) {
-        trackPageview();
-        clearInterval(checkPlausible);
-      }
-    }, 200);
-
-    // Timeout de seguridad tras 10 segundos
-    setTimeout(() => clearInterval(checkPlausible), 10000);
-
-    return () => clearInterval(checkPlausible);
+    return () => clearTimeout(timer);
   }, [pathname]);
 
-  return <>{children}</>;
+  return null;
 }

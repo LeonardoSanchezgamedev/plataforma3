@@ -1,30 +1,30 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://plataforma3.org';
+const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://plataforma3-theta.vercel.app';
 
-  const staticRoutes = [
-    '',
-    '/plataforma3',
-    '/areas',
-    '/biblioteca',
-    '/impacto',
-    '/sostenibilidad',
-    '/contacto',
-    '/privacidad',
-    '/accesibilidad',
-  ];
+const ROUTES = [
+  '',
+  '/actividad',
+  '/actividad/drones',
+  '/actividad/ajedrez',
+  '/actividad/robotica',
+  '/cultura',
+  '/plataforma3',
+  '/biblioteca',
+  '/impacto',
+  '/sostenibilidad',
+  '/contacto',
+  '/privacidad',
+  '/accesibilidad',
+];
 
-  const areas = ['drones', 'ajedrez', 'robotica', 'cultura'];
+export default function sitemap(): MetadataRoute.Sitemap {
+  const lastModified = new Date();
 
-  return [
-    ...staticRoutes.map((route) => ({
-      url: `${baseUrl}${route}`,
-      lastModified: new Date(),
-    })),
-    ...areas.map((slug) => ({
-      url: `${baseUrl}/areas/${slug}`,
-      lastModified: new Date(),
-    })),
-  ];
+  return ROUTES.map((route) => ({
+    url: `${baseUrl}${route}`,
+    lastModified,
+    changeFrequency: route === '' ? 'weekly' : 'monthly',
+    priority: route === '' ? 1 : 0.7,
+  }));
 }

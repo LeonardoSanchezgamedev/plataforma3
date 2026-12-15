@@ -11,7 +11,7 @@ Tener un proyecto creado en <https://supabase.com/dashboard>.
 4. Selecciona **todo** el contenido (`Ctrl+A`) y cópialo (`Ctrl+C`).
 5. Pégalo en el SQL Editor (`Ctrl+V`) y pulsa **Run** (`Ctrl+Enter`).
 6. Debe decir **Success. No rows returned**.
-7. Repite el proceso con `002_seed_areas.sql`.
+7. Repite el proceso con `002_seed_areas.sql` y `003_contact_messages.sql`.
 
 > ⚠️ Nunca pegues la **ruta** del archivo. El editor ejecuta texto SQL, no rutas.
 > Si pegas `supabase/migrations/001_initial_schema.sql` obtendrás:

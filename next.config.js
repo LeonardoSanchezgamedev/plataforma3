@@ -1,5 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    // Compatibilidad con la estructura antigua /areas*.
+    // Se resuelven con redirecciones HTTP reales (308) para que Google
+    // actualice los enlaces y no se sirva una página intermedia.
+    return [
+      { source: '/areas', destination: '/actividad', permanent: true },
+      { source: '/areas/cultura', destination: '/cultura', permanent: true },
+      { source: '/areas/:slug', destination: '/actividad/:slug', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

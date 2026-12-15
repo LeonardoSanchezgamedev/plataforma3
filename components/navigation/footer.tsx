@@ -2,7 +2,8 @@ import Link from 'next/link';
 
 const navItems = [
   { href: '/', label: 'Inicio' },
-  { href: '/areas', label: 'Áreas' },
+  { href: '/actividad', label: 'Actividad' },
+  { href: '/cultura', label: 'Cultura' },
   { href: '/plataforma3', label: 'PLATAFORMA3' },
   { href: '/biblioteca', label: 'Biblioteca' },
   { href: '/impacto', label: 'Impacto' },
