@@ -1,0 +1,13 @@
+{
+  "skills": [
+    "frontend-design-ultimate",
+    "nextjs-app-router",
+    "supabase-rls-patterns",
+    "security-headers-nextjs",
+    "wcag-accessibility",
+    "seo-structured-data",
+    "tailwind-brand-system",
+    "plausible-events"
+  ],
+  "persistAfterCompaction": true
+}
