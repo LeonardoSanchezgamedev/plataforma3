@@ -3,19 +3,35 @@
 ## Requisito previo
 Tener un proyecto creado en <https://supabase.com/dashboard>.
 
-## Opción A — Manual (recomendada la primera vez)
+---
 
-1. Entra a tu proyecto en Supabase.
-2. Menú izquierdo → **SQL Editor** → **New query**.
-3. Abre `supabase/migrations/001_initial_schema.sql` en VS Code.
-4. Selecciona **todo** el contenido (`Ctrl+A`) y cópialo (`Ctrl+C`).
-5. Pégalo en el SQL Editor (`Ctrl+V`) y pulsa **Run** (`Ctrl+Enter`).
-6. Debe decir **Success. No rows returned**.
-7. Repite el proceso con `002_seed_areas.sql` y `003_contact_messages.sql`.
+## Opción A — Manual en 1 paso (recomendada)
 
-> ⚠️ Nunca pegues la **ruta** del archivo. El editor ejecuta texto SQL, no rutas.
-> Si pegas `supabase/migrations/001_initial_schema.sql` obtendrás:
-> `ERROR: 42601: syntax error at or near "supabase"`.
+He creado un archivo único con las tres migraciones ya unidas:
+**`supabase/APLICAR-TODO.sql`**
+
+1. Abre `supabase/APLICAR-TODO.sql` en VS Code.
+2. Pulsa `Ctrl+A` y luego `Ctrl+C` (copiar **todo el contenido**).
+3. Entra a tu proyecto en Supabase → menú izquierdo → **SQL Editor** → **New query**.
+4. Pega con `Ctrl+V` y pulsa **Run** (`Ctrl+Enter`).
+5. Debe responder **Success. No rows returned**.
+
+> ⚠️ Lo que se pega es el **texto** del archivo, nunca la **ruta**.
+> Si pegas `supabase/APLICAR-TODO.sql` verás
+> `ERROR: 42601: syntax error at or near "supabase"`. Eso significa que has
+> pegado el nombre del archivo en lugar de su contenido.
+
+El archivo es idempotente: puedes ejecutarlo las veces que quieras.
+
+### ¿Prefieres ir archivo por archivo?
+
+En este orden, repitiendo el proceso de copiar/pegar:
+
+1. `supabase/migrations/001_initial_schema.sql` — tablas, columnas, RLS, triggers
+2. `supabase/migrations/002_seed_areas.sql` — 4 áreas y 12 métricas iniciales
+3. `supabase/migrations/003_contact_messages.sql` — mensajes del formulario de contacto
+
+---
 
 ## Opción B — CLI (repetible / CI)
 
@@ -28,7 +44,22 @@ supabase db push
 
 El `project-ref` es el subdominio de tu URL: `https://TU_PROJECT_REF.supabase.co`.
 
+---
+
+## Errores que esto arregla
+
+| Error que ves | Significado | Solución |
+|---|---|---|
+| `infinite recursion detected in policy for relation "profiles"` | Una política RLS antigua se consulta a sí misma. **Toda** la API devuelve error 500 y la web se queda sin datos. | Ejecutar `APLICAR-TODO.sql` (el bloque 4.0 borra las políticas antiguas) |
+| `relation "public.contact_messages" does not exist` | Falta la migración 003 | Ejecutar el archivo completo o sólo `003` |
+| `column areas.color_accent does not exist` | Tabla creada con un diseño anterior | El bloque 1.1 añade las columnas que falten |
+| `syntax error at or near "supabase"` | Pegaste la ruta del archivo | Pega el **contenido** |
+
+---
+
 ## Verificar que quedó bien
+
+En el SQL Editor:
 
 ```sql
 select name, slug, color_accent from public.areas order by name;
@@ -39,10 +70,20 @@ select tablename, rowsecurity from pg_tables
 
 Deben salir 4 áreas, 12 métricas y las 7 tablas con `rowsecurity = true`.
 
+Prueba rápida desde fuera (debe devolver `200` y una lista de áreas):
+
+```
+https://TU_PROJECT_REF.supabase.co/rest/v1/areas?select=slug&limit=5&apikey=TU_ANON_KEY
+```
+
+Si en lugar de datos ves `infinite recursion`, vuelve a ejecutar `APLICAR-TODO.sql`.
+
+---
+
 ## Crear el primer administrador
 
-1. Regístrate en la web (`/login` → crear cuenta). El trigger `on_auth_user_created`
-   ya habrá creado tu fila en `profiles` con rol `usuario`.
+1. Regístrate en la web (`/registro`). El trigger `on_auth_user_created` crea tu
+   fila en `profiles` con rol `usuario`.
 2. En el SQL Editor, promuévete a admin:
 
 ```sql
@@ -53,7 +94,12 @@ where id = (select id from auth.users where email = 'tu-correo@ejemplo.com');
 select id, full_name, role from public.profiles;
 ```
 
-3. Cierra sesión y vuelve a entrar: el panel `/admin` ya te dejará gestionar todo.
+3. Cierra sesión y vuelve a entrar: `/admin` ya te deja gestionar todo.
+
+> Si el `update` afecta a 0 filas, es que aún no te has registrado o el trigger
+> no existe: vuelve a ejecutar `001_initial_schema.sql`.
+
+---
 
 ## Obtener las claves para Vercel
 
@@ -65,5 +111,9 @@ Dashboard → **Project Settings** → **API**:
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `anon` / `public` key |
 | `SUPABASE_SECRET_KEY` | `service_role` key (**nunca** exponerla en el cliente) |
 | `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` | Dominio de tu web, ej. `plataforma3-theta.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | URL pública para SEO (`https://plataforma3-theta.vercel.app`) |
 
 Después de añadirlas en Vercel → **Deployments** → **Redeploy**.
+
+Las dos primeras ya están configuradas en el proyecto actual: la web pública
+funciona y `/admin` redirige a `/login` correctamente.

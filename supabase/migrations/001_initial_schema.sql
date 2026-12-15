@@ -86,6 +86,53 @@ create table if not exists public.impact_metrics (
 );
 
 -- ------------------------------------------------------------
+-- 1.1 Reparación de columnas
+-- Si las tablas ya existían de una versión anterior con otro diseño,
+-- esto garantiza que estén todas las columnas que usa la web.
+-- (No borra datos: sólo añade lo que falte.)
+-- ------------------------------------------------------------
+alter table public.profiles       add column if not exists full_name   text;
+alter table public.profiles       add column if not exists avatar_url  text;
+alter table public.profiles       add column if not exists role        text default 'usuario';
+alter table public.profiles       add column if not exists bio         text;
+alter table public.profiles       add column if not exists created_at  timestamptz default now();
+alter table public.profiles       add column if not exists updated_at  timestamptz default now();
+
+alter table public.areas          add column if not exists description  text;
+alter table public.areas          add column if not exists color_accent text;
+alter table public.areas          add column if not exists created_at   timestamptz default now();
+
+alter table public.content_items  add column if not exists content    text;
+alter table public.content_items  add column if not exists area_id    uuid;
+alter table public.content_items  add column if not exists tags       text[];
+alter table public.content_items  add column if not exists media_url  text;
+alter table public.content_items  add column if not exists status     text default 'draft';
+alter table public.content_items  add column if not exists author_id  uuid;
+alter table public.content_items  add column if not exists created_at timestamptz default now();
+alter table public.content_items  add column if not exists updated_at timestamptz default now();
+
+alter table public.events         add column if not exists description text;
+alter table public.events         add column if not exists date        timestamptz;
+alter table public.events         add column if not exists location    text;
+alter table public.events         add column if not exists area_id     uuid;
+alter table public.events         add column if not exists created_at  timestamptz default now();
+
+alter table public.participants   add column if not exists event_id   uuid;
+alter table public.participants   add column if not exists user_id    uuid;
+alter table public.participants   add column if not exists status     text default 'registered';
+alter table public.participants   add column if not exists created_at timestamptz default now();
+
+alter table public.donors         add column if not exists email         text;
+alter table public.donors         add column if not exists amount        numeric;
+alter table public.donors         add column if not exists donation_date timestamptz default now();
+alter table public.donors         add column if not exists notes         text;
+alter table public.donors         add column if not exists created_at    timestamptz default now();
+
+alter table public.impact_metrics add column if not exists value      numeric;
+alter table public.impact_metrics add column if not exists unit       text;
+alter table public.impact_metrics add column if not exists updated_at timestamptz default now();
+
+-- ------------------------------------------------------------
 -- 2. RLS activado en TODAS las tablas
 -- ------------------------------------------------------------
 alter table public.profiles       enable row level security;
