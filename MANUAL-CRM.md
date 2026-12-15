@@ -177,7 +177,7 @@ Si faltan las dos primeras, la web pública sigue funcionando con contenido de r
 | No veo correos en Usuarios | Falta `SUPABASE_SECRET_KEY` | Añádela (opcional) |
 | Los mensajes no aparecen | Falta la migración 003 | Ejecútala en Supabase |
 | `syntax error at or near "supabase"` | Pegaste una ruta de archivo en el SQL Editor | Pega el **contenido** del `.sql` |
-| `infinite recursion detected in policy` | Política RLS antigua | Vuelve a ejecutar `001_initial_schema.sql` |
+| `infinite recursion detected in policy` | Política RLS antigua | Ejecuta `supabase/APLICAR-TODO.sql` completo |
 | Nadie puede ser admin | Falta el trigger de perfiles | Vuelve a ejecutar `001_initial_schema.sql` |
 
 ---
