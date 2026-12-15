@@ -1,11 +1,10 @@
 'use client';
 
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
 export function Analytics({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
 
   useEffect(() => {
     const trackPageview = () => {
@@ -31,7 +30,7 @@ export function Analytics({ children }: { children: React.ReactNode }) {
     setTimeout(() => clearInterval(checkPlausible), 10000);
 
     return () => clearInterval(checkPlausible);
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   return <>{children}</>;
 }
