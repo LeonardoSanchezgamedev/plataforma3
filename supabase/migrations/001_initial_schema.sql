@@ -1,9 +1,20 @@
--- Extensiones
-create extension if not exists "pgcrypto";
-create extension if not exists "uuid-ossp";
+-- ============================================================
+-- PLATAFORMA3 · Migración 001 · Esquema inicial + RLS
+-- Idempotente: se puede ejecutar varias veces sin romper nada.
+-- Ejecutar en: Supabase Dashboard > SQL Editor > New query
+-- ============================================================
 
--- Tablas
-create table profiles (
+begin;
+
+-- ------------------------------------------------------------
+-- 0. Extensiones
+-- ------------------------------------------------------------
+create extension if not exists "pgcrypto";
+
+-- ------------------------------------------------------------
+-- 1. Tablas
+-- ------------------------------------------------------------
+create table if not exists public.profiles (
   id uuid primary key references auth.users on delete cascade,
   full_name text,
   avatar_url text,
@@ -13,7 +24,7 @@ create table profiles (
   updated_at timestamptz default now()
 );
 
-create table areas (
+create table if not exists public.areas (
   id uuid primary key default gen_random_uuid(),
   name text unique not null,
   slug text unique not null,
@@ -22,40 +33,40 @@ create table areas (
   created_at timestamptz default now()
 );
 
-create table content_items (
+create table if not exists public.content_items (
   id uuid primary key default gen_random_uuid(),
   title text not null,
   slug text unique not null,
   content text,
-  area_id uuid references areas(id) on delete set null,
+  area_id uuid references public.areas(id) on delete set null,
   tags text[],
   media_url text,
   status text check (status in ('draft','published')) default 'draft',
-  author_id uuid references profiles(id) on delete set null,
+  author_id uuid references public.profiles(id) on delete set null,
   created_at timestamptz default now(),
   updated_at timestamptz default now()
 );
 
-create table events (
+create table if not exists public.events (
   id uuid primary key default gen_random_uuid(),
   title text not null,
   description text,
   date timestamptz,
   location text,
-  area_id uuid references areas(id) on delete set null,
+  area_id uuid references public.areas(id) on delete set null,
   created_at timestamptz default now()
 );
 
-create table participants (
+create table if not exists public.participants (
   id uuid primary key default gen_random_uuid(),
-  event_id uuid references events(id) on delete cascade,
-  user_id uuid references profiles(id) on delete cascade,
+  event_id uuid references public.events(id) on delete cascade,
+  user_id uuid references public.profiles(id) on delete cascade,
   status text check (status in ('registered','attended')) default 'registered',
   created_at timestamptz default now(),
   unique (event_id, user_id)
 );
 
-create table donors (
+create table if not exists public.donors (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   email text,
@@ -65,119 +76,245 @@ create table donors (
   created_at timestamptz default now()
 );
 
-create table impact_metrics (
+create table if not exists public.impact_metrics (
   id uuid primary key default gen_random_uuid(),
-  area_id uuid references areas(id) on delete cascade,
+  area_id uuid references public.areas(id) on delete cascade,
   metric_name text not null,
   value numeric,
   unit text,
   updated_at timestamptz default now()
 );
 
--- Habilitar RLS en TODAS las tablas
-alter table profiles enable row level security;
-alter table areas enable row level security;
-alter table content_items enable row level security;
-alter table events enable row level security;
-alter table participants enable row level security;
-alter table donors enable row level security;
-alter table impact_metrics enable row level security;
+-- ------------------------------------------------------------
+-- 2. RLS activado en TODAS las tablas
+-- ------------------------------------------------------------
+alter table public.profiles       enable row level security;
+alter table public.areas          enable row level security;
+alter table public.content_items  enable row level security;
+alter table public.events         enable row level security;
+alter table public.participants   enable row level security;
+alter table public.donors         enable row level security;
+alter table public.impact_metrics enable row level security;
 
--- ============================================
--- POLÍTICAS RLS
--- ============================================
+-- ------------------------------------------------------------
+-- 3. Funciones auxiliares de autorización
+--    SECURITY DEFINER = se ejecutan con permisos del owner y
+--    saltan RLS. Evita la "recursión infinita" en policies.
+-- ------------------------------------------------------------
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
 
--- profiles: cada usuario solo su registro
+create or replace function public.is_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('admin','editor')
+  );
+$$;
+
+create or replace function public.current_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select role from public.profiles where id = auth.uid();
+$$;
+
+revoke all on function public.is_admin() from public;
+revoke all on function public.is_staff() from public;
+revoke all on function public.current_role() from public;
+grant execute on function public.is_admin() to authenticated, anon;
+grant execute on function public.is_staff() to authenticated, anon;
+grant execute on function public.current_role() to authenticated;
+
+-- ------------------------------------------------------------
+-- 4. Políticas RLS (drop + create = idempotente)
+-- ------------------------------------------------------------
+
+-- profiles ---------------------------------------------------
+drop policy if exists "users can view own profile"        on public.profiles;
+drop policy if exists "users can update own profile"      on public.profiles;
+drop policy if exists "admins can manage all profiles"    on public.profiles;
+
 create policy "users can view own profile"
-on profiles for select
+on public.profiles for select
+to authenticated
 using ( auth.uid() = id );
 
 create policy "users can update own profile"
-on profiles for update
-using ( auth.uid() = id );
+on public.profiles for update
+to authenticated
+using ( auth.uid() = id )
+with check ( auth.uid() = id and role = public.current_role() );
 
 create policy "admins can manage all profiles"
-on profiles for all
-using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'
-  )
-);
+on public.profiles for all
+to authenticated
+using ( public.is_admin() )
+with check ( public.is_admin() );
 
--- areas: lectura pública, escritura solo admin/editor
+-- areas ------------------------------------------------------
+drop policy if exists "areas are publicly viewable"            on public.areas;
+drop policy if exists "admins and editors can manage areas"    on public.areas;
+
 create policy "areas are publicly viewable"
-on areas for select
+on public.areas for select
+to anon, authenticated
 using ( true );
 
 create policy "admins and editors can manage areas"
-on areas for all
-using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid() and p.role in ('admin','editor')
-  )
-);
+on public.areas for all
+to authenticated
+using ( public.is_staff() )
+with check ( public.is_staff() );
 
--- content_items: lectura pública solo si publicado; autores gestionan propios; admin/editor todo
+-- content_items ----------------------------------------------
+drop policy if exists "published content is publicly viewable"      on public.content_items;
+drop policy if exists "authors can manage own items"                on public.content_items;
+drop policy if exists "admins and editors can manage all content"   on public.content_items;
+
 create policy "published content is publicly viewable"
-on content_items for select
-using ( status = 'published' );
+on public.content_items for select
+to anon, authenticated
+using ( status = 'published' or author_id = auth.uid() or public.is_staff() );
 
 create policy "authors can manage own items"
-on content_items for all
-using ( auth.uid() = author_id );
+on public.content_items for all
+to authenticated
+using ( auth.uid() = author_id )
+with check ( auth.uid() = author_id );
 
 create policy "admins and editors can manage all content"
-on content_items for all
-using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid() and p.role in ('admin','editor')
-  )
-);
+on public.content_items for all
+to authenticated
+using ( public.is_staff() )
+with check ( public.is_staff() );
 
--- events: lectura pública, escritura solo admin/editor
+-- events -----------------------------------------------------
+drop policy if exists "events are publicly viewable"          on public.events;
+drop policy if exists "admins and editors can manage events"  on public.events;
+
 create policy "events are publicly viewable"
-on events for select
+on public.events for select
+to anon, authenticated
 using ( true );
 
 create policy "admins and editors can manage events"
-on events for all
-using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid() and p.role in ('admin','editor')
-  )
-);
+on public.events for all
+to authenticated
+using ( public.is_staff() )
+with check ( public.is_staff() );
 
--- participants: usuarios ven sus propias inscripciones; admin gestiona todo
+-- participants -----------------------------------------------
+drop policy if exists "users can view own participations"     on public.participants;
+drop policy if exists "users can register themselves"         on public.participants;
+drop policy if exists "admins can manage all participations"  on public.participants;
+
 create policy "users can view own participations"
-on participants for select
-using ( auth.uid() = user_id );
+on public.participants for select
+to authenticated
+using ( auth.uid() = user_id or public.is_admin() );
+
+create policy "users can register themselves"
+on public.participants for insert
+to authenticated
+with check ( auth.uid() = user_id );
 
 create policy "admins can manage all participations"
-on participants for all
-using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'
-  )
-);
+on public.participants for all
+to authenticated
+using ( public.is_admin() )
+with check ( public.is_admin() );
 
--- donors: solo admin
+-- donors -----------------------------------------------------
+drop policy if exists "admins can manage donors" on public.donors;
+
 create policy "admins can manage donors"
-on donors for all
-using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid() and p.role = 'admin'
-  )
-);
+on public.donors for all
+to authenticated
+using ( public.is_admin() )
+with check ( public.is_admin() );
 
--- impact_metrics: lectura pública, escritura solo admin/editor
+-- impact_metrics ---------------------------------------------
+drop policy if exists "impact metrics are publicly viewable"          on public.impact_metrics;
+drop policy if exists "admins and editors can manage impact metrics"  on public.impact_metrics;
+
 create policy "impact metrics are publicly viewable"
-on impact_metrics for select
+on public.impact_metrics for select
+to anon, authenticated
 using ( true );
 
 create policy "admins and editors can manage impact metrics"
-on impact_metrics for all
-using (
-  exists (
-    select 1 from profiles p where p.id = auth.uid() and p.role in ('admin','editor')
+on public.impact_metrics for all
+to authenticated
+using ( public.is_staff() )
+with check ( public.is_staff() );
+
+-- ------------------------------------------------------------
+-- 5. Trigger: crear fila en profiles al registrarse
+--    Sin esto, profiles queda vacío y nadie puede ser admin.
+-- ------------------------------------------------------------
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.email)
   )
-);
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ------------------------------------------------------------
+-- 6. Trigger: mantener updated_at
+-- ------------------------------------------------------------
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists touch_profiles_updated_at on public.profiles;
+create trigger touch_profiles_updated_at
+  before update on public.profiles
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists touch_content_items_updated_at on public.content_items;
+create trigger touch_content_items_updated_at
+  before update on public.content_items
+  for each row execute function public.touch_updated_at();
+
+commit;
