@@ -1,5 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: '**.supabase.co' },
+      { protocol: 'https', hostname: '**' },
+    ],
+  },
   async redirects() {
     // Compatibilidad con la estructura antigua /areas*.
     // Se resuelven con redirecciones HTTP reales (308) para que Google
@@ -22,8 +28,12 @@ const nextConfig = {
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://plausible.io https://cdn.jsdelivr.net",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: https:",
+              "img-src 'self' data: https: blob:",
+              "media-src 'self' https: blob:",
               "connect-src 'self' https://*.supabase.co https://plausible.io",
+              "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com",
+              "worker-src 'self' blob:",
+              "object-src 'none'",
               "frame-ancestors 'none'",
               "base-uri 'self'",
             ].join('; '),

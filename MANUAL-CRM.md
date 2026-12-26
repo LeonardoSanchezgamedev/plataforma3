@@ -11,13 +11,14 @@ El CRM (panel interno) es la parte privada de la web. Desde ahí se gestiona:
 | Sección | Qué controla | Dónde se ve en la web |
 |---|---|---|
 | **Actividad** | Áreas y disciplinas (nombre, slug, color, descripción) | `/actividad` (como pestañas) |
-| **Contenido** | Artículos de la biblioteca (borrador o publicado) | `/biblioteca` |
+| **Contenido** | Artículos de la biblioteca con bloques visuales (texto, imagen, GIF, vídeo, enlace, modelo 3D) o Markdown (borrador o publicado) | `/biblioteca` y `/biblioteca/[slug]` |
 | **Eventos** | Eventos con fecha, lugar y área | CRM (y futuras agendas) |
 | **Métricas** | Cifras de impacto por área | `/impacto` |
 | **Donantes** | Registro privado de donaciones | Sólo CRM |
 | **Participantes** | Inscripciones y asistencia a eventos | Sólo CRM |
 | **Mensajes** | Mensajes del formulario de contacto | Sólo CRM |
 | **Usuarios** | Roles (`admin`, `editor`, `usuario`) | Control de acceso al CRM |
+| **Apariencia** | Fondos animados de la home, popups flotantes y tema por defecto | `/` y todas las páginas |
 
 ---
 
@@ -80,10 +81,16 @@ La nueva disciplina aparece automáticamente como pestaña en `/actividad` y pod
 
 ### 4.2 Contenido
 
-1. Rellena título (el slug es opcional), área y cuerpo.
-2. Estado **Borrador** → no se publica.
-3. Estado **Publicado** → aparece en `/biblioteca`.
-4. Desde la tabla puedes alternar **Publicar / Despublicar** sin borrar nada.
+1. Rellena título (el slug es opcional), área y estado.
+2. Elige el **modo de edición**:
+   - **Bloques visuales** (recomendado): añade bloques de **Texto** (Markdown con vista previa), **Imagen**, **GIF**, **Vídeo** (YouTube, Vimeo o MP4 directo por URL; los vídeos no se suben), **Enlace** (tarjeta con título, descripción y miniatura) o **Modelo 3D** (.glb/.gltf). Puedes reordenarlos con las flechas o arrastrando y eliminarlos con la papelera.
+   - **Texto plano (Markdown)**: el cuerpo clásico en `content_items.content`. Si un artículo no tiene bloques, la web muestra este Markdown.
+3. Subidas al bucket público `media` de Supabase Storage: imágenes y GIF hasta **5 MB**; modelos 3D hasta **20 MB**. Las imágenes y los GIF necesitan texto alternativo (accesibilidad). Los modelos admiten leyenda y póster de carga; si el navegador no tiene WebGL se ofrece un botón para descargar el modelo.
+4. Estado **Borrador** → no se publica.
+5. Estado **Publicado** → aparece en `/biblioteca` y en su página `/biblioteca/[slug]`.
+6. Desde la tabla puedes alternar **Publicar / Despublicar** sin borrar nada.
+
+> Los artículos con bloques guardan además un Markdown derivado en `content` (para extractos y buscadores). El modo antiguo de texto plano sigue funcionando igual.
 
 ### 4.3 Eventos
 
@@ -118,6 +125,16 @@ Crea eventos con fecha, hora, lugar y área. Aparecen en el CRM y sirven para la
 - No puedes quitarte a ti mismo el rol de administrador (protección contra bloqueos).
 - Para ver los correos, configura `SUPABASE_SECRET_KEY` en Vercel. Sin ella, el CRM funciona igual pero sólo muestra nombres y roles.
 
+### 4.9 Apariencia
+
+Tres pestañas para cambiar el aspecto de la web sin tocar código:
+
+- **Fondos de la home**: sube imágenes (JPG, PNG, WebP, AVIF; máx. 5 MB) con su texto alternativo. La home muestra hasta **3 fondos activos** en el orden de la lista (reordena con las flechas o arrastrando, activa/desactiva con el botón). No se puede activar un cuarto fondo: desactívalo o desactiva otro antes. Al hacer scroll las imágenes se funden y hacen un zoom suave; con «reducir movimiento» se muestra la primera imagen fija al 25 % de opacidad.
+- **Popups**: crea avisos flotantes con imagen o GIF (máx. 5 MB), título accesible, enlace opcional (se abre en pestaña nueva), posición (abajo derecha/izquierda/centro, o centro), proporción (vertical 4:5 por defecto, cuadrada o vídeo), fechas de inicio/fin y estado activo. La web muestra como máximo los **2 popups activos más recientes** dentro de sus fechas. Aparecen a los 1,5 s (inmediato con movimiento reducido), se cierran con la X o con **Escape** (con foco atrapado mientras están abiertos) y quedan recordados en el navegador (`localStorage: p3.popup.<id>`) para no volver a mostrarse.
+- **Tema por defecto**: elige entre **Oscuro (original)** y **Azul marino y dorado** (`site_settings.default_theme`). Se aplica a quien no tenga preferencia guardada. Cada persona puede cambiarlo con el botón de tema de la barra de navegación (sol/luna/corona) o desde **Mi cuenta** → *Tema de la interfaz*; la preferencia se guarda en `profiles.theme_preference` y prevalece sobre el tema por defecto.
+
+> Requiere la migración `998_visual_blocks_theme_banners.sql` (incluida en `supabase/APLICAR-TODO.sql`), que crea las tablas `homepage_backgrounds`, `popup_banners`, `site_settings` y el bucket `media`.
+
 ---
 
 ## 5. Qué se puede cambiar sin código y qué no
@@ -131,6 +148,9 @@ Crea eventos con fecha, hora, lugar y área. Aparecen en el CRM y sirven para la
 - Donantes y participantes
 - Mensajes de contacto
 - Roles de usuario
+- Fondos animados de la home, popups flotantes y tema por defecto (sección **Apariencia**)
+- Tema preferido de cada usuario (barra de navegación, **Mi cuenta** o `profiles.theme_preference`)
+- Artículos de la biblioteca con bloques visuales (texto, imagen, GIF, vídeo, enlace, modelo 3D)
 - Contenido de cualquier texto almacenado en la base de datos
 
 ### ⚠️ Requiere código (archivos del proyecto)
@@ -139,7 +159,7 @@ Estos textos están escritos directamente en el código y no salen de la base de
 
 | Texto | Archivo |
 |---|---|
-| Titular del hero y textos de la home | `app/page.tsx` |
+| Titular del hero y textos de la home | `components/home/home-content.tsx` |
 | Descripciones por defecto de cada disciplina y sus programas | `lib/areas.ts` |
 | Textos de "Sobre PLATAFORMA3" | `app/plataforma3/page.tsx` |
 | Privacidad y accesibilidad | `app/privacidad/page.tsx`, `app/accesibilidad/page.tsx` |
@@ -176,6 +196,8 @@ Si faltan las dos primeras, la web pública sigue funcionando con contenido de r
 | «La base de datos no está configurada» | Faltan variables en Vercel | Añádelas y redeploy |
 | No veo correos en Usuarios | Falta `SUPABASE_SECRET_KEY` | Añádela (opcional) |
 | Los mensajes no aparecen | Falta la migración 003 | Ejecútala en Supabase |
+| «Falta aplicar la migración 998…» o error de tabla/bucket al guardar bloques, fondos, popups o tema | Falta la migración 998 | Ejecuta `supabase/APLICAR-TODO.sql` completo en el SQL Editor |
+| La subida de imagen/GIF/modelo falla con permisos | Bucket `media` o políticas sin crear | Ejecuta la migración 998 y comprueba que tu rol es admin/editor |
 | `syntax error at or near "supabase"` | Pegaste una ruta de archivo en el SQL Editor | Pega el **contenido** del `.sql` |
 | `infinite recursion detected in policy` | Política RLS antigua | Ejecuta `supabase/APLICAR-TODO.sql` completo |
 | Nadie puede ser admin | Falta el trigger de perfiles | Vuelve a ejecutar `001_initial_schema.sql` |

@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Home, Activity, Palette, BookOpen, BarChart3, Mail, LogOut, User, Menu, X } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useEffect, useState } from 'react';
+import { ThemeToggle, ThemeToggleMenuItem } from '@/components/ui/theme-toggle';
 
 const navItems = [
   { href: '/', label: 'Inicio', icon: Home },
@@ -65,7 +66,7 @@ export function Navbar() {
   return (
     <nav
       className={`glass-nav fixed top-0 w-full z-50 transition-all duration-300 ${
-        isScrolled ? 'bg-[#0a0a0a]/80' : 'bg-transparent'
+        isScrolled ? 'glass-nav-scrolled' : 'bg-transparent'
       }`}
     >
       <div className="w-full px-6 py-4">
@@ -88,7 +89,7 @@ export function Navbar() {
                   aria-current={active ? 'page' : undefined}
                   className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all duration-300 ${
                     active
-                      ? 'bg-white/10 text-accent-drones border border-white/20 shadow-[0_0_15px_rgba(34,211,238,0.2)]'
+                      ? 'bg-white/10 text-[var(--accent)] border border-white/20 shadow-[0_0_15px_var(--accent-glow)]'
                       : 'text-text-secondary hover:text-text-primary hover:bg-white/5 border border-transparent'
                   }`}
                 >
@@ -100,6 +101,7 @@ export function Navbar() {
           </div>
 
           <div className="hidden lg:flex items-center gap-3">
+            <ThemeToggle />
             {hasSession ? (
               <>
                 <Link
@@ -149,7 +151,7 @@ export function Navbar() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="lg:hidden absolute top-full left-0 w-full border-t border-white/5 bg-[#0a0a0a]/95 backdrop-blur-md p-6"
+            className="lg:hidden absolute top-full left-0 w-full border-t border-white/5 glass-nav-mobile backdrop-blur-md p-6"
           >
             <div className="space-y-3">
               {navItems.map((item) => {
@@ -162,7 +164,7 @@ export function Navbar() {
                     onClick={() => setIsOpen(false)}
                     className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all duration-300 ${
                       active
-                        ? 'bg-white/10 text-accent-drones border border-white/20'
+                        ? 'bg-white/10 text-[var(--accent)] border border-white/20'
                         : 'text-text-secondary hover:text-text-primary hover:bg-white/5'
                     }`}
                   >
@@ -172,6 +174,7 @@ export function Navbar() {
                 );
               })}
               <div className="pt-4 border-t border-white/5 space-y-3">
+                <ThemeToggleMenuItem />
                 {hasSession ? (
                   <>
                     <Link

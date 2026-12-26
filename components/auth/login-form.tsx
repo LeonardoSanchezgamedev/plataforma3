@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Mail, Lock, ArrowRight } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { createClient } from '@/lib/supabase/client';
+import { isP3Theme, THEME_STORAGE_KEY } from '@/components/theme-provider';
 
 const STAFF_ROLES = ['admin', 'editor'];
 
@@ -28,6 +30,7 @@ export function LoginForm({ nextPath }: { nextPath: string | null }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const router = useRouter();
+  const { setTheme } = useTheme();
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -54,14 +57,27 @@ export function LoginForm({ nextPath }: { nextPath: string | null }) {
         } = await supabase.auth.getUser();
 
         if (user) {
+          // select('*') funciona aunque la columna theme_preference aún no exista
+          // (migración 998 pendiente) y evita bloquear el acceso al CRM.
           const { data: profile } = await supabase
             .from('profiles')
-            .select('role')
+            .select('*')
             .eq('id', user.id)
             .maybeSingle();
 
           if (profile && STAFF_ROLES.includes(profile.role)) {
             destination = '/admin';
+          }
+
+          // Si el usuario aún no tiene preferencia local, usar la de su perfil.
+          let hasLocalTheme = false;
+          try {
+            hasLocalTheme = Boolean(window.localStorage.getItem(THEME_STORAGE_KEY));
+          } catch {
+            hasLocalTheme = false;
+          }
+          if (!hasLocalTheme && isP3Theme(profile?.theme_preference)) {
+            setTheme(profile.theme_preference);
           }
         }
       }

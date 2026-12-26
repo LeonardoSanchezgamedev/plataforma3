@@ -29,12 +29,41 @@ export interface ContentRow {
   title: string;
   slug: string;
   content: string | null;
+  blocks?: unknown;
   area_id: string | null;
   tags: string[] | null;
   media_url: string | null;
   status: string;
   created_at: string;
+  updated_at?: string | null;
   areas?: { name: string; slug: string; color_accent: string | null } | null;
+}
+
+export interface HomepageBackgroundRow {
+  id: string;
+  image_url: string;
+  alt_text: string | null;
+  display_order: number;
+  active: boolean;
+  created_at?: string | null;
+}
+
+export interface PopupBannerRow {
+  id: string;
+  title: string | null;
+  image_url: string;
+  link_url: string | null;
+  position: 'bottom-right' | 'bottom-left' | 'bottom-center' | 'center';
+  aspect_ratio: 'square' | 'video' | null;
+  active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+}
+
+export interface SiteSettingsRow {
+  id: number;
+  default_theme: 'dark' | 'navy';
 }
 
 export interface EventRow {
@@ -121,17 +150,93 @@ export async function fetchPublishedContent(): Promise<ContentRow[]> {
   const supabase = await getClient();
   if (!supabase) return [];
 
+  // select('*') funciona exista o no la columna blocks (migración 998).
   const data = await safeQuery<ContentRow[]>(() =>
     supabase
       .from('content_items')
-      .select(
-        'id, title, slug, content, area_id, tags, media_url, status, created_at, areas(name, slug, color_accent)'
-      )
+      .select('*, areas(name, slug, color_accent)')
       .eq('status', 'published')
       .order('created_at', { ascending: false })
   );
 
   return data ?? [];
+}
+
+export async function fetchContentBySlug(slug: string): Promise<ContentRow | null> {
+  const supabase = await getClient();
+  if (!supabase || !slug) return null;
+
+  const data = await safeQuery<ContentRow>(() =>
+    supabase
+      .from('content_items')
+      .select('*, areas(name, slug, color_accent)')
+      .eq('slug', slug)
+      .eq('status', 'published')
+      .maybeSingle()
+  );
+
+  return data ?? null;
+}
+
+/** Fondos activos de la home (máximo 3, ordenados por display_order). */
+export async function fetchHomepageBackgrounds(): Promise<HomepageBackgroundRow[]> {
+  const supabase = await getClient();
+  if (!supabase) return [];
+
+  const data = await safeQuery<HomepageBackgroundRow[]>(() =>
+    supabase
+      .from('homepage_backgrounds')
+      .select('id, image_url, alt_text, display_order, active, created_at')
+      .eq('active', true)
+      .order('display_order', { ascending: true })
+      .order('created_at', { ascending: true })
+      .limit(3)
+  );
+
+  return (data ?? []).filter((row) => Boolean(row?.image_url)).slice(0, 3);
+}
+
+/** Popups activos dentro de su ventana de fechas; como máximo los 2 más recientes. */
+export async function fetchActivePopups(): Promise<PopupBannerRow[]> {
+  const supabase = await getClient();
+  if (!supabase) return [];
+
+  const data = await safeQuery<PopupBannerRow[]>(() =>
+    supabase
+      .from('popup_banners')
+      .select('id, title, image_url, link_url, position, aspect_ratio, active, starts_at, ends_at, created_at')
+      .eq('active', true)
+      .order('created_at', { ascending: false })
+      .limit(20)
+  );
+
+  if (!data) return [];
+  const now = Date.now();
+  return data
+    .filter((popup) => {
+      if (!popup?.image_url) return false;
+      const starts = popup.starts_at ? Date.parse(popup.starts_at) : null;
+      const ends = popup.ends_at ? Date.parse(popup.ends_at) : null;
+      if (starts !== null && !Number.isNaN(starts) && starts > now) return false;
+      if (ends !== null && !Number.isNaN(ends) && ends < now) return false;
+      return true;
+    })
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    .slice(0, 2);
+}
+
+/** Tema por defecto del sitio (respaldo si el usuario no tiene preferencia). */
+export async function fetchSiteSettings(): Promise<SiteSettingsRow> {
+  const fallback: SiteSettingsRow = { id: 1, default_theme: 'dark' };
+  const supabase = await getClient();
+  if (!supabase) return fallback;
+
+  const data = await safeQuery<{ default_theme?: string }>(() =>
+    supabase.from('site_settings').select('default_theme').eq('id', 1).maybeSingle()
+  );
+
+  if (data?.default_theme === 'navy') return { id: 1, default_theme: 'navy' };
+  return fallback;
 }
 
 export async function fetchUpcomingEvents(limit = 6): Promise<EventRow[]> {

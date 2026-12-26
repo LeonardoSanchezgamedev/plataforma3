@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { LibraryExplorer, type LibraryItem } from '@/components/library/library-explorer';
 import { fetchPublishedContent } from '@/lib/data';
+import { extractExcerpt, parseBlocks } from '@/lib/content-blocks';
 
 export const metadata: Metadata = {
   title: 'Biblioteca | PLATAFORMA3',
@@ -49,8 +50,9 @@ export default async function BibliotecaPage() {
 
   const items: LibraryItem[] = rows.map((row) => ({
     id: row.id,
+    slug: row.slug,
     title: row.title,
-    excerpt: (row.content ?? '').replace(/\s+/g, ' ').trim().slice(0, 180),
+    excerpt: extractExcerpt(row.content, parseBlocks(row.blocks)),
     area: row.areas?.name ?? 'General',
     areaColor: row.areas?.color_accent ?? '#22d3ee',
     tags: row.tags ?? [],

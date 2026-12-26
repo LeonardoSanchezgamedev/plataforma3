@@ -7,8 +7,8 @@ Tener un proyecto creado en <https://supabase.com/dashboard>.
 
 ## Opción A — Manual en 1 paso (recomendada)
 
-He creado un archivo único con las tres migraciones ya unidas:
-**`supabase/APLICAR-TODO.sql`**
+He creado un archivo único con las cuatro migraciones ya unidas:
+**`supabase/APLICAR-TODO.sql`** (001 + 002 + 003 + 998)
 
 1. Abre `supabase/APLICAR-TODO.sql` en VS Code.
 2. Pulsa `Ctrl+A` y luego `Ctrl+C` (copiar **todo el contenido**).
@@ -30,6 +30,7 @@ En este orden, repitiendo el proceso de copiar/pegar:
 1. `supabase/migrations/001_initial_schema.sql` — tablas, columnas, RLS, triggers
 2. `supabase/migrations/002_seed_areas.sql` — 4 áreas y 12 métricas iniciales
 3. `supabase/migrations/003_contact_messages.sql` — mensajes del formulario de contacto
+4. `supabase/migrations/998_visual_blocks_theme_banners.sql` — columnas `profiles.theme_preference` y `content_items.blocks` (JSONB), tablas `homepage_backgrounds`, `popup_banners` y `site_settings` (con fila id = 1), GRANTs para todas las tablas públicas y bucket público `media` de Storage (imágenes, GIF y modelos 3D; máx. 20 MB) con sus políticas
 
 ---
 
@@ -52,6 +53,10 @@ El `project-ref` es el subdominio de tu URL: `https://TU_PROJECT_REF.supabase.co
 |---|---|---|
 | `infinite recursion detected in policy for relation "profiles"` | Una política RLS antigua se consulta a sí misma. **Toda** la API devuelve error 500 y la web se queda sin datos. | Ejecutar `APLICAR-TODO.sql` (el bloque 4.0 borra las políticas antiguas) |
 | `relation "public.contact_messages" does not exist` | Falta la migración 003 | Ejecutar el archivo completo o sólo `003` |
+| `Could not find the table 'public.homepage_backgrounds'` / `popup_banners` / `site_settings` (404 `PGRST205`) | Falta la migración 998 | Ejecutar `APLICAR-TODO.sql` o sólo `998` |
+| `Could not find the 'blocks' column of 'content_items'` / `'theme_preference' column of 'profiles'` | Falta la migración 998 | Ejecutar `APLICAR-TODO.sql` o sólo `998` |
+| `Bucket not found` al subir archivos | Falta el bucket `media` | Ejecutar la migración 998 |
+| `42501 permission denied for table areas` (o `impact_metrics`) | Faltan GRANTs a `anon`/`authenticated` | Ejecutar `APLICAR-TODO.sql` o `998` (bloque 5) |
 | `column areas.color_accent does not exist` | Tabla creada con un diseño anterior | El bloque 1.1 añade las columnas que falten |
 | `syntax error at or near "supabase"` | Pegaste la ruta del archivo | Pega el **contenido** |
 
@@ -66,9 +71,15 @@ select name, slug, color_accent from public.areas order by name;
 select count(*) as metricas from public.impact_metrics;
 select tablename, rowsecurity from pg_tables
   where schemaname = 'public' order by tablename;
+select * from public.site_settings;            -- 1 fila: id = 1, default_theme = 'dark'
+select column_name from information_schema.columns
+  where table_schema = 'public' and table_name = 'content_items' and column_name = 'blocks';
+select column_name from information_schema.columns
+  where table_schema = 'public' and table_name = 'profiles' and column_name = 'theme_preference';
+select id, public, file_size_limit from storage.buckets where id = 'media';
 ```
 
-Deben salir 4 áreas, 12 métricas y las 7 tablas con `rowsecurity = true`.
+Deben salir 4 áreas, 12 métricas, todas las tablas públicas con `rowsecurity = true`, las 3 tablas nuevas (`homepage_backgrounds`, `popup_banners`, `site_settings`), las columnas `blocks` y `theme_preference`, y el bucket `media` público con límite de 20 MB.
 
 Prueba rápida desde fuera (debe devolver `200` y una lista de áreas):
 

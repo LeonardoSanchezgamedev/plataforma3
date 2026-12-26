@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Save, LayoutDashboard, ShieldAlert } from 'lucide-react';
+import { Save, LayoutDashboard, ShieldAlert, Palette } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useTheme } from 'next-themes';
+import { isP3Theme } from '@/components/theme-provider';
 
 const STAFF_ROLES = ['admin', 'editor'];
 
@@ -15,6 +17,8 @@ export default function CuentaPage() {
   const [fullName, setFullName] = useState('');
   const [bio, setBio] = useState('');
   const [role, setRole] = useState('');
+  const [themePreference, setThemePreference] = useState<'dark' | 'navy'>('dark');
+  const { setTheme } = useTheme();
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -71,6 +75,7 @@ export default function CuentaPage() {
       setFullName(current?.full_name ?? '');
       setBio(current?.bio ?? '');
       setRole(current?.role ?? 'usuario');
+      setThemePreference(isP3Theme(current?.theme_preference) ? current.theme_preference : 'dark');
     } catch {
       setLoadError('No se pudo cargar el perfil. Revisa la configuración de Supabase.');
     } finally {
@@ -86,14 +91,23 @@ export default function CuentaPage() {
 
     try {
       const supabase = createClient();
+      // La columna theme_preference llega con la migración 998: si aún no existe,
+      // guardamos el resto del perfil sin romper la edición.
+      const hasThemeColumn =
+        Boolean(profile) && Object.prototype.hasOwnProperty.call(profile, 'theme_preference');
       const { error } = await supabase
         .from('profiles')
-        .update({ full_name: fullName, bio })
+        .update({
+          full_name: fullName,
+          bio,
+          ...(hasThemeColumn ? { theme_preference: themePreference } : {}),
+        })
         .eq('id', profile.id);
 
       if (error) {
         setMessage(`Error: ${error.message}`);
       } else {
+        setTheme(themePreference);
         setMessage('Perfil actualizado correctamente');
         setTimeout(() => setMessage(''), 3000);
       }
@@ -193,6 +207,27 @@ export default function CuentaPage() {
               rows={4}
               className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-text-primary focus:border-accent-drones focus:outline-none transition-all duration-300 font-light"
             />
+          </div>
+          <div>
+            <label htmlFor="cuenta-tema" className="block text-sm font-bold text-text-secondary mb-3">
+              <span className="inline-flex items-center gap-2">
+                <Palette className="w-4 h-4" aria-hidden="true" /> Tema de la interfaz
+              </span>
+            </label>
+            <select
+              id="cuenta-tema"
+              value={themePreference}
+              onChange={(event) =>
+                setThemePreference(event.target.value === 'navy' ? 'navy' : 'dark')
+              }
+              className="w-full px-5 py-4 rounded-2xl bg-white/5 border border-white/10 text-text-primary focus:border-accent-drones focus:outline-none transition-all duration-300 font-light"
+            >
+              <option value="dark">Oscuro (original)</option>
+              <option value="navy">Azul marino y dorado</option>
+            </select>
+            <p className="mt-2 text-xs text-text-muted font-light">
+              Se guarda en tu perfil y se aplica cuando inicias sesión en otro dispositivo.
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <button

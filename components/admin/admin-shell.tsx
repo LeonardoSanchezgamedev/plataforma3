@@ -16,6 +16,7 @@ import {
   ChevronRight,
   Mail,
   HelpCircle,
+  Palette,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 
@@ -29,6 +30,7 @@ const adminNavItems = [
   { href: '/admin/participants', label: 'Participantes', icon: Users },
   { href: '/admin/messages', label: 'Mensajes', icon: Mail },
   { href: '/admin/users', label: 'Usuarios', icon: Settings },
+  { href: '/admin/apariencia', label: 'Apariencia', icon: Palette },
   { href: '/admin/ayuda', label: 'Guía de uso', icon: HelpCircle },
 ];
 

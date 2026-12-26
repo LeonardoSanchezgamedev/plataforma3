@@ -4,6 +4,8 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 import { Analytics } from './analytics';
 import { SiteChrome } from '@/components/navigation/site-chrome';
+import { ThemeProvider } from '@/components/theme-provider';
+import { ThemeSync } from '@/components/theme-sync';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -40,11 +42,14 @@ const plausibleDomain = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className="h-full">
+    <html lang="es" className="h-full" suppressHydrationWarning>
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} min-h-screen flex flex-col`}
       >
-        <SiteChrome>{children}</SiteChrome>
+        <ThemeProvider defaultTheme="dark">
+          <ThemeSync />
+          <SiteChrome>{children}</SiteChrome>
+        </ThemeProvider>
         <Analytics />
         {plausibleDomain ? (
           <Script

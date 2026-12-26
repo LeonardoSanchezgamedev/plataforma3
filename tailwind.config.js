@@ -9,15 +9,17 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        background: '#0a0a0a',
-        surface: '#111111',
-        surfaceHover: '#171717',
-        border: '#272727',
+        // Tokens de tema: cambian entre oscuro y azul marino.
+        background: 'var(--bg)',
+        surface: 'var(--surface)',
+        surfaceHover: 'var(--surface-hover)',
+        border: 'var(--border)',
         text: {
-          primary: '#ffffff',
-          secondary: '#a1a1aa',
-          muted: '#71717a',
+          primary: 'var(--text)',
+          secondary: 'var(--text-secondary)',
+          muted: 'var(--muted)',
         },
+        // Acentos por área (fijos en ambos temas).
         accent: {
           drones: '#22d3ee',
           chess: '#f59e0b',

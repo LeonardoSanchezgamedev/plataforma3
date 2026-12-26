@@ -1,5 +1,19 @@
 -- ============================================================
--- PLATAFORMA3 Â· MigraciÃ³n 001 Â· Esquema inicial + RLS
+-- PLATAFORMA3 · APLICAR-TODO.sql
+-- Archivo único con TODAS las migraciones (001 + 002 + 003 + 998).
+-- Idempotente: se puede pegar y ejecutar varias veces en el SQL Editor
+-- de Supabase sin perder datos ni romper nada.
+-- Generado automáticamente desde supabase/migrations/*.sql
+-- ============================================================
+
+
+
+-- ============================================================
+-- 001_initial_schema.sql
+-- ============================================================
+
+-- ============================================================
+-- PLATAFORMA3 · Migración 001 · Esquema inicial + RLS
 -- Idempotente: se puede ejecutar varias veces sin romper nada.
 -- Ejecutar en: Supabase Dashboard > SQL Editor > New query
 -- ============================================================
@@ -86,10 +100,10 @@ create table if not exists public.impact_metrics (
 );
 
 -- ------------------------------------------------------------
--- 1.1 ReparaciÃ³n de columnas
--- Si las tablas ya existÃ­an de una versiÃ³n anterior con otro diseÃ±o,
--- esto garantiza que estÃ©n todas las columnas que usa la web.
--- (No borra datos: sÃ³lo aÃ±ade lo que falte.)
+-- 1.1 Reparación de columnas
+-- Si las tablas ya existían de una versión anterior con otro diseño,
+-- esto garantiza que estén todas las columnas que usa la web.
+-- (No borra datos: sólo añade lo que falte.)
 -- ------------------------------------------------------------
 alter table public.profiles       add column if not exists full_name   text;
 alter table public.profiles       add column if not exists avatar_url  text;
@@ -144,9 +158,9 @@ alter table public.donors         enable row level security;
 alter table public.impact_metrics enable row level security;
 
 -- ------------------------------------------------------------
--- 3. Funciones auxiliares de autorizaciÃ³n
+-- 3. Funciones auxiliares de autorización
 --    SECURITY DEFINER = se ejecutan con permisos del owner y
---    saltan RLS. Evita la "recursiÃ³n infinita" en policies.
+--    saltan RLS. Evita la "recursión infinita" en policies.
 -- ------------------------------------------------------------
 create or replace function public.is_admin()
 returns boolean
@@ -192,15 +206,15 @@ grant execute on function public.is_staff() to authenticated, anon;
 grant execute on function public.current_role() to authenticated;
 
 -- ------------------------------------------------------------
--- 4. PolÃ­ticas RLS (drop + create = idempotente)
+-- 4. Políticas RLS (drop + create = idempotente)
 -- ------------------------------------------------------------
 
--- 4.0 Limpieza total de polÃ­ticas antiguas.
--- Si una versiÃ³n anterior del esquema dejÃ³ una polÃ­tica con otro nombre
+-- 4.0 Limpieza total de políticas antiguas.
+-- Si una versión anterior del esquema dejó una política con otro nombre
 -- (por ejemplo una que consulta public.profiles desde public.profiles),
 -- RLS entra en "infinite recursion" y TODA la API devuelve 500.
--- Borrar todas las polÃ­ticas de estas tablas antes de recrearlas
--- garantiza que no queden restos problemÃ¡ticos.
+-- Borrar todas las políticas de estas tablas antes de recrearlas
+-- garantiza que no queden restos problemáticos.
 do $$
 declare
   pol record;
@@ -345,7 +359,7 @@ with check ( public.is_staff() );
 
 -- ------------------------------------------------------------
 -- 5. Trigger: crear fila en profiles al registrarse
---    Sin esto, profiles queda vacÃ­o y nadie puede ser admin.
+--    Sin esto, profiles queda vacío y nadie puede ser admin.
 -- ------------------------------------------------------------
 create or replace function public.handle_new_user()
 returns trigger
@@ -397,25 +411,29 @@ commit;
 
 
 -- ============================================================
--- PLATAFORMA3 Â· MigraciÃ³n 002 Â· Datos iniciales (seed)
+-- 002_seed_areas.sql
+-- ============================================================
+
+-- ============================================================
+-- PLATAFORMA3 · Migración 002 · Datos iniciales (seed)
 -- Idempotente: se puede ejecutar varias veces.
--- Ejecutar DESPUÃ‰S de 001_initial_schema.sql
+-- Ejecutar DESPUÉS de 001_initial_schema.sql
 -- ============================================================
 
 begin;
 
 -- ------------------------------------------------------------
--- 1. Las 4 Ã¡reas de la ONG
+-- 1. Las 4 áreas de la ONG
 -- ------------------------------------------------------------
 insert into public.areas (name, slug, description, color_accent) values
-  ('Drones',   'drones',   'Carreras de espectÃ¡culo, circuitos, clases de manejo.',        '#22d3ee'),
+  ('Drones',   'drones',   'Carreras de espectáculo, circuitos, clases de manejo.',        '#22d3ee'),
   ('Ajedrez',  'ajedrez',  'Deporte cognitivo, programas educativos y neurociencia.',      '#f59e0b'),
-  ('RobÃ³tica', 'robotica', 'Aplicada a la realidad cotidiana.',                            '#22c55e'),
-  ('Cultura',  'cultura',  'Redes de conexiÃ³n cultural y conciencia global.',              '#e879f9')
+  ('Robótica', 'robotica', 'Aplicada a la realidad cotidiana.',                            '#22c55e'),
+  ('Cultura',  'cultura',  'Redes de conexión cultural y conciencia global.',              '#e879f9')
 on conflict do nothing;
 
 -- ------------------------------------------------------------
--- 2. MÃ©tricas base por Ã¡rea (solo si no existen)
+-- 2. Métricas base por área (solo si no existen)
 -- ------------------------------------------------------------
 insert into public.impact_metrics (area_id, metric_name, value, unit)
 select a.id, m.metric_name, 0, m.unit
@@ -423,7 +441,7 @@ from public.areas a
 cross join (values
   ('Participantes activos', 'personas'),
   ('Eventos realizados',    'eventos'),
-  ('Horas de formaciÃ³n',    'horas')
+  ('Horas de formación',    'horas')
 ) as m(metric_name, unit)
 where not exists (
   select 1 from public.impact_metrics im
@@ -434,8 +452,12 @@ commit;
 
 
 -- ============================================================
--- PLATAFORMA3 Â· MigraciÃ³n 003 Â· Mensajes de contacto
--- Idempotente. Ejecutar despuÃ©s de 001 y 002.
+-- 003_contact_messages.sql
+-- ============================================================
+
+-- ============================================================
+-- PLATAFORMA3 · Migración 003 · Mensajes de contacto
+-- Idempotente. Ejecutar después de 001 y 002.
 -- ============================================================
 
 begin;
@@ -478,5 +500,220 @@ create policy "staff can delete contact messages"
 on public.contact_messages for delete
 to authenticated
 using ( public.is_staff() );
+
+commit;
+
+
+-- ============================================================
+-- 998_visual_blocks_theme_banners.sql
+-- ============================================================
+
+-- ============================================================
+-- PLATAFORMA3 · Migración 998 · Bloques visuales, temas, fondos y popups
+-- Idempotente: se puede ejecutar varias veces sin romper nada.
+-- Ejecutar en: Supabase Dashboard > SQL Editor > New query
+-- (o pegar el contenido de APLICAR-TODO.sql)
+-- ============================================================
+
+begin;
+
+-- ------------------------------------------------------------
+-- 0. Extensiones y permisos base
+-- ------------------------------------------------------------
+create extension if not exists "pgcrypto";
+
+grant usage on schema public to anon, authenticated, service_role;
+
+-- ------------------------------------------------------------
+-- 1. Nuevas columnas
+-- ------------------------------------------------------------
+alter table public.profiles
+  add column if not exists theme_preference text default 'dark';
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'profiles_theme_preference_check'
+  ) then
+    alter table public.profiles
+      add constraint profiles_theme_preference_check
+      check (theme_preference in ('dark', 'navy'));
+  end if;
+end $$;
+
+alter table public.content_items
+  add column if not exists blocks jsonb not null default '[]'::jsonb;
+
+-- ------------------------------------------------------------
+-- 2. Tablas nuevas
+-- ------------------------------------------------------------
+create table if not exists public.homepage_backgrounds (
+  id uuid primary key default gen_random_uuid(),
+  image_url text not null,
+  alt_text text not null default '',
+  display_order integer not null default 0,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.popup_banners (
+  id uuid primary key default gen_random_uuid(),
+  title text,
+  image_url text not null,
+  link_url text,
+  position text not null default 'bottom-right'
+    check (position in ('bottom-right', 'bottom-left', 'bottom-center', 'center')),
+  aspect_ratio text
+    check (aspect_ratio is null or aspect_ratio in ('square', 'video')),
+  active boolean not null default true,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.site_settings (
+  id integer primary key default 1 check (id = 1),
+  default_theme text not null default 'dark'
+    check (default_theme in ('dark', 'navy')),
+  updated_at timestamptz not null default now()
+);
+
+insert into public.site_settings (id, default_theme)
+values (1, 'dark')
+on conflict (id) do nothing;
+
+create index if not exists homepage_backgrounds_order_idx
+  on public.homepage_backgrounds (display_order asc, created_at asc);
+create index if not exists homepage_backgrounds_active_idx
+  on public.homepage_backgrounds (active);
+create index if not exists popup_banners_active_created_idx
+  on public.popup_banners (active, created_at desc);
+
+-- ------------------------------------------------------------
+-- 3. RLS
+-- ------------------------------------------------------------
+alter table public.homepage_backgrounds enable row level security;
+alter table public.popup_banners         enable row level security;
+alter table public.site_settings         enable row level security;
+
+-- homepage_backgrounds ---------------------------------------
+drop policy if exists "active backgrounds are publicly viewable"   on public.homepage_backgrounds;
+drop policy if exists "staff can manage homepage backgrounds"      on public.homepage_backgrounds;
+
+create policy "active backgrounds are publicly viewable"
+on public.homepage_backgrounds for select
+to anon, authenticated
+using ( active = true );
+
+create policy "staff can manage homepage backgrounds"
+on public.homepage_backgrounds for all
+to authenticated
+using ( public.is_staff() )
+with check ( public.is_staff() );
+
+-- popup_banners ----------------------------------------------
+drop policy if exists "active popups are publicly viewable"  on public.popup_banners;
+drop policy if exists "staff can manage popup banners"        on public.popup_banners;
+
+create policy "active popups are publicly viewable"
+on public.popup_banners for select
+to anon, authenticated
+using ( active = true );
+
+create policy "staff can manage popup banners"
+on public.popup_banners for all
+to authenticated
+using ( public.is_staff() )
+with check ( public.is_staff() );
+
+-- site_settings ----------------------------------------------
+drop policy if exists "site settings are publicly readable"  on public.site_settings;
+drop policy if exists "staff can manage site settings"       on public.site_settings;
+
+create policy "site settings are publicly readable"
+on public.site_settings for select
+to anon, authenticated
+using ( true );
+
+create policy "staff can manage site settings"
+on public.site_settings for all
+to authenticated
+using ( public.is_staff() )
+with check ( public.is_staff() );
+
+-- ------------------------------------------------------------
+-- 4. Triggers updated_at
+-- ------------------------------------------------------------
+drop trigger if exists touch_homepage_backgrounds_updated_at on public.homepage_backgrounds;
+create trigger touch_homepage_backgrounds_updated_at
+  before update on public.homepage_backgrounds
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists touch_popup_banners_updated_at on public.popup_banners;
+create trigger touch_popup_banners_updated_at
+  before update on public.popup_banners
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists touch_site_settings_updated_at on public.site_settings;
+create trigger touch_site_settings_updated_at
+  before update on public.site_settings
+  for each row execute function public.touch_updated_at();
+
+-- ------------------------------------------------------------
+-- 5. GRANTs (RLS sigue siendo la que decide qué filas se ven)
+--    Repara también errores 42501 "permission denied for table"
+-- ------------------------------------------------------------
+grant select on public.areas, public.impact_metrics, public.events,
+  public.content_items, public.homepage_backgrounds, public.popup_banners,
+  public.site_settings
+  to anon, authenticated;
+
+grant insert on public.contact_messages to anon, authenticated;
+grant select on public.contact_messages to authenticated;
+
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to authenticated, service_role;
+
+-- ------------------------------------------------------------
+-- 6. Storage: bucket público "media" para imágenes, GIF y modelos 3D
+-- ------------------------------------------------------------
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'media',
+  'media',
+  true,
+  20971520,
+  array[
+    'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml',
+    'model/gltf-binary', 'model/gltf+json', 'application/octet-stream'
+  ]
+)
+on conflict (id) do update
+  set public = excluded.public,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+do $$
+begin
+  if exists (
+    select 1 from information_schema.tables
+    where table_schema = 'storage' and table_name = 'objects'
+  ) then
+    execute 'drop policy if exists "media is publicly readable" on storage.objects';
+    execute 'create policy "media is publicly readable" on storage.objects for select to anon, authenticated using (bucket_id = ''media'')';
+
+    execute 'drop policy if exists "staff can upload media" on storage.objects';
+    execute 'create policy "staff can upload media" on storage.objects for insert to authenticated with check (bucket_id = ''media'' and public.is_staff())';
+
+    execute 'drop policy if exists "staff can update media" on storage.objects';
+    execute 'create policy "staff can update media" on storage.objects for update to authenticated using (bucket_id = ''media'' and public.is_staff()) with check (bucket_id = ''media'' and public.is_staff())';
+
+    execute 'drop policy if exists "staff can delete media" on storage.objects';
+    execute 'create policy "staff can delete media" on storage.objects for delete to authenticated using (bucket_id = ''media'' and public.is_staff())';
+  end if;
+end $$;
 
 commit;

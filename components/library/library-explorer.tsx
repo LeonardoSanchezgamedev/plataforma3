@@ -1,11 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Search, BookOpen } from 'lucide-react';
+import { Search, BookOpen, ArrowRight } from 'lucide-react';
 
 export interface LibraryItem {
   id: string;
+  slug?: string;
   title: string;
   excerpt: string;
   area: string;
@@ -117,12 +119,18 @@ export function LibraryExplorer({ items }: { items: LibraryItem[] }) {
                     </span>
                   </div>
                   <h2 className="text-xl font-bold text-text-primary mb-4 tracking-tight">
-                    {item.title}
+                    {item.slug ? (
+                      <Link href={`/biblioteca/${item.slug}`} className="hover:underline underline-offset-4">
+                        {item.title}
+                      </Link>
+                    ) : (
+                      item.title
+                    )}
                   </h2>
                   <p className="text-text-secondary text-sm font-light leading-relaxed mb-8 flex-1">
                     {item.excerpt}
                   </p>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 mb-6">
                     {item.tags.map((tag) => (
                       <span
                         key={tag}
@@ -132,6 +140,14 @@ export function LibraryExplorer({ items }: { items: LibraryItem[] }) {
                       </span>
                     ))}
                   </div>
+                  {item.slug ? (
+                    <Link
+                      href={`/biblioteca/${item.slug}`}
+                      className="inline-flex items-center gap-2 text-sm font-bold text-[var(--accent)] hover:underline underline-offset-4"
+                    >
+                      Leer artículo <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
+                  ) : null}
                 </motion.article>
               ))}
             </div>
