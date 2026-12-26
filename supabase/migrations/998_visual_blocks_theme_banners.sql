@@ -8,17 +8,54 @@
 begin;
 
 -- ------------------------------------------------------------
--- 0. Extensiones y permisos base
+-- 0. Extensiones, permisos base y funciones auxiliares
+--    (idempotente: también funciona si se ejecuta sola sobre una
+--    base de datos que ya tenía las migraciones 001-003)
 -- ------------------------------------------------------------
 create extension if not exists "pgcrypto";
 
 grant usage on schema public to anon, authenticated, service_role;
 
+create or replace function public.is_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role in ('admin', 'editor')
+  );
+$$;
+
+revoke all on function public.is_staff() from public;
+grant execute on function public.is_staff() to authenticated, anon;
+
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
 -- ------------------------------------------------------------
--- 1. Nuevas columnas
+-- 1. Nuevas columnas (y normalización si ya existían a medias)
 -- ------------------------------------------------------------
 alter table public.profiles
   add column if not exists theme_preference text default 'dark';
+
+-- Limpia valores nulos o inválidos antes de asegurar el CHECK.
+update public.profiles
+  set theme_preference = 'dark'
+  where theme_preference is null
+     or theme_preference not in ('dark', 'navy');
+
+alter table public.profiles
+  alter column theme_preference set default 'dark';
 
 do $$
 begin
@@ -33,6 +70,20 @@ end $$;
 
 alter table public.content_items
   add column if not exists blocks jsonb not null default '[]'::jsonb;
+
+-- Si la columna blocks ya existía (nullable o sin default) la completamos.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'content_items'
+      and column_name = 'blocks' and data_type = 'jsonb'
+  ) then
+    update public.content_items set blocks = '[]'::jsonb where blocks is null;
+    execute 'alter table public.content_items alter column blocks set default ''[]''::jsonb';
+    execute 'alter table public.content_items alter column blocks set not null';
+  end if;
+end $$;
 
 -- ------------------------------------------------------------
 -- 2. Tablas nuevas
@@ -73,6 +124,53 @@ create table if not exists public.site_settings (
 insert into public.site_settings (id, default_theme)
 values (1, 'dark')
 on conflict (id) do nothing;
+
+-- 2.1 Reparación de tablas creadas con una versión anterior o parcial
+--     (create table if not exists no añade columnas a tablas existentes)
+alter table public.homepage_backgrounds add column if not exists alt_text text not null default '';
+alter table public.homepage_backgrounds add column if not exists display_order integer not null default 0;
+alter table public.homepage_backgrounds add column if not exists active boolean not null default true;
+alter table public.homepage_backgrounds add column if not exists created_at timestamptz not null default now();
+alter table public.homepage_backgrounds add column if not exists updated_at timestamptz not null default now();
+
+alter table public.popup_banners add column if not exists title text;
+alter table public.popup_banners add column if not exists link_url text;
+alter table public.popup_banners add column if not exists position text not null default 'bottom-right';
+alter table public.popup_banners add column if not exists aspect_ratio text;
+alter table public.popup_banners add column if not exists active boolean not null default true;
+alter table public.popup_banners add column if not exists starts_at timestamptz;
+alter table public.popup_banners add column if not exists ends_at timestamptz;
+alter table public.popup_banners add column if not exists created_at timestamptz not null default now();
+alter table public.popup_banners add column if not exists updated_at timestamptz not null default now();
+
+update public.popup_banners
+  set position = 'bottom-right'
+  where position is null
+     or position not in ('bottom-right', 'bottom-left', 'bottom-center', 'center');
+
+update public.popup_banners
+  set aspect_ratio = null
+  where aspect_ratio is not null
+    and aspect_ratio not in ('square', 'video');
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint where conname = 'popup_banners_position_check'
+  ) then
+    alter table public.popup_banners
+      add constraint popup_banners_position_check
+      check (position in ('bottom-right', 'bottom-left', 'bottom-center', 'center'));
+  end if;
+
+  if not exists (
+    select 1 from pg_constraint where conname = 'popup_banners_aspect_ratio_check'
+  ) then
+    alter table public.popup_banners
+      add constraint popup_banners_aspect_ratio_check
+      check (aspect_ratio is null or aspect_ratio in ('square', 'video'));
+  end if;
+end $$;
 
 create index if not exists homepage_backgrounds_order_idx
   on public.homepage_backgrounds (display_order asc, created_at asc);
@@ -204,6 +302,10 @@ begin
     execute 'drop policy if exists "staff can delete media" on storage.objects';
     execute 'create policy "staff can delete media" on storage.objects for delete to authenticated using (bucket_id = ''media'' and public.is_staff())';
   end if;
+exception when others then
+  -- Si el rol ejecutor no puede tocar storage.objects, no abortamos el resto
+  -- de la migración (el bucket ya queda creado arriba).
+  raise notice 'No se pudieron crear las políticas de storage.objects: %', sqlerrm;
 end $$;
 
 commit;

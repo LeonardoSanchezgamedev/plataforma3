@@ -58,7 +58,17 @@ El `project-ref` es el subdominio de tu URL: `https://TU_PROJECT_REF.supabase.co
 | `Bucket not found` al subir archivos | Falta el bucket `media` | Ejecutar la migración 998 |
 | `42501 permission denied for table areas` (o `impact_metrics`) | Faltan GRANTs a `anon`/`authenticated` | Ejecutar `APLICAR-TODO.sql` o `998` (bloque 5) |
 | `column areas.color_accent does not exist` | Tabla creada con un diseño anterior | El bloque 1.1 añade las columnas que falten |
+| `column popup_banners.aspect_ratio does not exist` | La tabla se creó con una versión anterior/parcial | Ejecutar `APLICAR-TODO.sql` o `998` (bloque 2.1 añade las columnas que falten) |
+| `Could not find the table 'public.site_settings'` | Falta la 998 (o se aplicó a medias) | Ejecutar `APLICAR-TODO.sql` o `998` completo |
+| `permission denied for table content_items/areas/...` al leer la web pública | Faltan GRANTs para `anon` | Ejecutar `APLICAR-TODO.sql` o `998` (bloque 5) |
 | `syntax error at or near "supabase"` | Pegaste la ruta del archivo | Pega el **contenido** |
+
+> **¿La base de datos quedó a medias?** La migración 998 está preparada para
+> repararla sin borrar datos: añade las columnas que falten a
+> `homepage_backgrounds` y `popup_banners` (incluida `aspect_ratio` y
+> `updated_at`), crea `site_settings` si no existe, restaura los GRANT de
+> `anon`/`authenticated`/`service_role`, normaliza valores inválidos y crea el
+> bucket `media`. Basta con pegar `APLICAR-TODO.sql` completo y pulsar **Run**.
 
 ---
 
