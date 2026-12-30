@@ -187,6 +187,10 @@ alter table public.popup_banners         enable row level security;
 alter table public.site_settings         enable row level security;
 
 -- homepage_backgrounds ---------------------------------------
+-- Limpieza de políticas con nombres de versiones anteriores (evita duplicados).
+drop policy if exists "bg publicly viewable" on public.homepage_backgrounds;
+drop policy if exists "staff manage bg"       on public.homepage_backgrounds;
+
 drop policy if exists "active backgrounds are publicly viewable"   on public.homepage_backgrounds;
 drop policy if exists "staff can manage homepage backgrounds"      on public.homepage_backgrounds;
 
@@ -202,13 +206,21 @@ using ( public.is_staff() )
 with check ( public.is_staff() );
 
 -- popup_banners ----------------------------------------------
+-- Limpieza de políticas con nombres de versiones anteriores (evita duplicados).
+drop policy if exists "popups publicly viewable" on public.popup_banners;
+drop policy if exists "staff manage popups"       on public.popup_banners;
+
 drop policy if exists "active popups are publicly viewable"  on public.popup_banners;
 drop policy if exists "staff can manage popup banners"        on public.popup_banners;
 
 create policy "active popups are publicly viewable"
 on public.popup_banners for select
 to anon, authenticated
-using ( active = true );
+using (
+  active = true
+  and (starts_at is null or starts_at <= now())
+  and (ends_at is null or ends_at >= now())
+);
 
 create policy "staff can manage popup banners"
 on public.popup_banners for all
@@ -290,6 +302,12 @@ begin
     select 1 from information_schema.tables
     where table_schema = 'storage' and table_name = 'objects'
   ) then
+    -- Limpieza de políticas con nombres de versiones anteriores (evita duplicados).
+    execute 'drop policy if exists "media: public read" on storage.objects';
+    execute 'drop policy if exists "media: staff upload" on storage.objects';
+    execute 'drop policy if exists "media: staff update" on storage.objects';
+    execute 'drop policy if exists "media: staff delete" on storage.objects';
+
     execute 'drop policy if exists "media is publicly readable" on storage.objects';
     execute 'create policy "media is publicly readable" on storage.objects for select to anon, authenticated using (bucket_id = ''media'')';
 
