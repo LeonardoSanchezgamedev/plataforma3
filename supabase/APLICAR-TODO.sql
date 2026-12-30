@@ -796,9 +796,11 @@ values (
   'media',
   'media',
   true,
-  20971520,
+  31457280,
   array[
     'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/svg+xml',
+    'video/mp4', 'video/webm', 'video/ogg', 'video/quicktime',
+    'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/x-wav',
     'model/gltf-binary', 'model/gltf+json', 'application/octet-stream'
   ]
 )
@@ -814,22 +816,22 @@ begin
     where table_schema = 'storage' and table_name = 'objects'
   ) then
     -- Limpieza de políticas con nombres de versiones anteriores (evita duplicados).
-    execute 'drop policy if exists "media: public read" on storage.objects';
-    execute 'drop policy if exists "media: staff upload" on storage.objects';
-    execute 'drop policy if exists "media: staff update" on storage.objects';
-    execute 'drop policy if exists "media: staff delete" on storage.objects';
-
     execute 'drop policy if exists "media is publicly readable" on storage.objects';
-    execute 'create policy "media is publicly readable" on storage.objects for select to anon, authenticated using (bucket_id = ''media'')';
-
     execute 'drop policy if exists "staff can upload media" on storage.objects';
-    execute 'create policy "staff can upload media" on storage.objects for insert to authenticated with check (bucket_id = ''media'' and public.is_staff())';
-
     execute 'drop policy if exists "staff can update media" on storage.objects';
-    execute 'create policy "staff can update media" on storage.objects for update to authenticated using (bucket_id = ''media'' and public.is_staff()) with check (bucket_id = ''media'' and public.is_staff())';
-
     execute 'drop policy if exists "staff can delete media" on storage.objects';
-    execute 'create policy "staff can delete media" on storage.objects for delete to authenticated using (bucket_id = ''media'' and public.is_staff())';
+
+    execute 'drop policy if exists "media: public read" on storage.objects';
+    execute 'create policy "media: public read" on storage.objects for select to anon, authenticated using (bucket_id = ''media'')';
+
+    execute 'drop policy if exists "media: staff upload" on storage.objects';
+    execute 'create policy "media: staff upload" on storage.objects for insert to authenticated with check (bucket_id = ''media'' and public.is_staff())';
+
+    execute 'drop policy if exists "media: staff update" on storage.objects';
+    execute 'create policy "media: staff update" on storage.objects for update to authenticated using (bucket_id = ''media'' and public.is_staff()) with check (bucket_id = ''media'' and public.is_staff())';
+
+    execute 'drop policy if exists "media: staff delete" on storage.objects';
+    execute 'create policy "media: staff delete" on storage.objects for delete to authenticated using (bucket_id = ''media'' and public.is_staff())';
   end if;
 exception when others then
   -- Si el rol ejecutor no puede tocar storage.objects, no abortamos el resto

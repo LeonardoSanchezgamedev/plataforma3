@@ -30,7 +30,7 @@ En este orden, repitiendo el proceso de copiar/pegar:
 1. `supabase/migrations/001_initial_schema.sql` — tablas, columnas, RLS, triggers
 2. `supabase/migrations/002_seed_areas.sql` — 4 áreas y 12 métricas iniciales
 3. `supabase/migrations/003_contact_messages.sql` — mensajes del formulario de contacto
-4. `supabase/migrations/998_visual_blocks_theme_banners.sql` — columnas `profiles.theme_preference` y `content_items.blocks` (JSONB), tablas `homepage_backgrounds`, `popup_banners` y `site_settings` (con fila id = 1), GRANTs para todas las tablas públicas y bucket público `media` de Storage (imágenes, GIF y modelos 3D; máx. 20 MB) con sus políticas
+4. `supabase/migrations/998_visual_blocks_theme_banners.sql` — columnas `profiles.theme_preference` y `content_items.blocks` (JSONB), tablas `homepage_backgrounds`, `popup_banners` y `site_settings` (con fila id = 1), GRANTs para todas las tablas públicas y bucket público `media` de Storage (imágenes, GIF, vídeo, audio y modelos 3D; máx. 30 MB) con sus políticas
 
 ---
 
@@ -89,7 +89,7 @@ select column_name from information_schema.columns
 select id, public, file_size_limit from storage.buckets where id = 'media';
 ```
 
-Deben salir 4 áreas, 12 métricas, todas las tablas públicas con `rowsecurity = true`, las 3 tablas nuevas (`homepage_backgrounds`, `popup_banners`, `site_settings`), las columnas `blocks` y `theme_preference`, y el bucket `media` público con límite de 20 MB.
+Deben salir 4 áreas, 12 métricas, todas las tablas públicas con `rowsecurity = true`, las 3 tablas nuevas (`homepage_backgrounds`, `popup_banners`, `site_settings`), las columnas `blocks` y `theme_preference`, y el bucket `media` público con límite de 30 MB.
 
 Prueba rápida desde fuera (debe devolver `200` y una lista de áreas):
 
