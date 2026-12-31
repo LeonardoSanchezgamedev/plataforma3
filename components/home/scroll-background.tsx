@@ -14,7 +14,7 @@ import type { HomepageBackgroundRow } from '@/lib/data';
 const CYCLES = 3;
 const TRANSITION_START = 0.6;
 const IMAGE_FILTER = 'saturate(0.8) brightness(0.9)';
-const GLOBAL_OPACITY = 0.25;
+const GLOBAL_OPACITY = 0.5;
 
 function StaticLayer({ item }: { item: HomepageBackgroundRow }) {
   return (
@@ -145,7 +145,7 @@ export function ScrollBackground({
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-[var(--bg)]"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
     >
       <div className="absolute inset-0" style={{ opacity: GLOBAL_OPACITY }}>
         {shouldReduceMotion ? <StaticLayer item={items[0]} /> : <ScrollLayers items={items} />}

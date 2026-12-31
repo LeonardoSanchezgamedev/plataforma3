@@ -15,19 +15,41 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const item = await fetchContentBySlug(slug);
 
   if (!item) {
-    return { title: 'Artículo no encontrado | PLATAFORMA3' };
+    return {
+      title: 'Artículo no encontrado | PLATAFORMA3',
+      robots: { index: false, follow: false },
+    };
   }
 
   const blocks = parseBlocks(item.blocks);
   const description = extractExcerpt(item.content, blocks) || `Artículo de ${item.title} en la biblioteca de PLATAFORMA3.`;
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://plataforma3-theta.vercel.app';
+  const canonical = `${baseUrl}/biblioteca/${item.slug}`;
+  const cover = blocks.find(
+    (block): block is Extract<typeof block, { type: 'image' }> => block.type === 'image'
+  );
+  const image = cover?.url || item.media_url || undefined;
 
   return {
     title: `${item.title} | Biblioteca | PLATAFORMA3`,
     description,
+    alternates: { canonical },
     openGraph: {
       title: item.title,
       description,
       type: 'article',
+      url: canonical,
+      locale: 'es_ES',
+      siteName: 'PLATAFORMA3',
+      publishedTime: item.created_at,
+      modifiedTime: item.updated_at || item.created_at,
+      ...(image ? { images: [{ url: image, alt: item.title }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: item.title,
+      description,
+      ...(image ? { images: [image] } : {}),
     },
   };
 }

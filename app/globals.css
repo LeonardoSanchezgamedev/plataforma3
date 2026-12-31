@@ -82,7 +82,8 @@
 
   html {
     scroll-behavior: smooth;
-    background-color: var(--bg);
+    /* Sin background en <html>: el fondo de <body> se propaga al canvas y
+       queda por debajo del fondo animado fijo (z-index negativo) de la home. */
   }
 
   body {

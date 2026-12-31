@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/client';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 export const MAX_GIF_BYTES = 5 * 1024 * 1024; // 5 MB
-export const MAX_MODEL_BYTES = 20 * 1024 * 1024; // 20 MB
+export const MAX_MODEL_BYTES = 30 * 1024 * 1024; // 30 MB (límite del bucket media)
 
 export type UploadKind = 'image' | 'gif' | 'model' | 'popup';
 
@@ -53,7 +53,7 @@ export function validateMediaFile(file: File, kind: UploadKind): string | null {
   }
 
   if (kind === 'model') {
-    if (file.size > MAX_MODEL_BYTES) return `El modelo supera el máximo de 20 MB (${formatBytes(file.size)}).`;
+    if (file.size > MAX_MODEL_BYTES) return `El modelo supera el máximo de 30 MB (${formatBytes(file.size)}).`;
     if (!['glb', 'gltf'].includes(ext)) return 'Formato de modelo no permitido. Usa .glb o .gltf.';
     if (mime && !MODEL_MIME.includes(mime)) {
       return 'Tipo de archivo no permitido para modelos 3D. Usa .glb o .gltf.';

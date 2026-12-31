@@ -35,6 +35,13 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'es_ES',
     siteName: 'PLATAFORMA3',
+    url: '/',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'PLATAFORMA3',
+    description:
+      'ONG de desarrollo cultural, deportivo, tecnológico, educacional y cívico.',
   },
 };
 

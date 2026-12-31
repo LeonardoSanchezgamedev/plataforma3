@@ -13,7 +13,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const areas = getActivityAreas(buildAreas(await fetchAreas()));
   const area = areas.find((a) => a.slug === slug);
 
-  if (!area) return { title: 'Actividad | PLATAFORMA3' };
+  if (!area) {
+    return {
+      title: 'Actividad | PLATAFORMA3',
+      robots: { index: false, follow: false },
+    };
+  }
 
   return {
     title: `${area.name} — Actividad | PLATAFORMA3`,

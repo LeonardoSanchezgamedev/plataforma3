@@ -36,24 +36,6 @@ export function HomeContent() {
     <main className="min-h-screen flex flex-col relative overflow-hidden">
       {/* Hero */}
       <section className="relative flex flex-col items-center justify-center min-h-[85vh] px-6 pt-20 pb-12 text-center overflow-hidden">
-        <div className="absolute inset-0 z-0 opacity-10" aria-hidden="true">
-          <svg
-            className="w-full h-full"
-            width="100%"
-            height="100%"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            fill="none"
-            stroke="rgba(34, 211, 238, 0.15)"
-            strokeWidth="1"
-          >
-            <path d="M0 0 L100 100 M100 0 L0 100" />
-            <rect x="10" y="10" width="80" height="80" />
-            <rect x="20" y="20" width="60" height="60" />
-            <rect x="30" y="30" width="40" height="40" />
-          </svg>
-        </div>
-
         <div className="relative z-10 hero-content">
           <motion.div
             initial={{ opacity: 0, y: 40 }}
